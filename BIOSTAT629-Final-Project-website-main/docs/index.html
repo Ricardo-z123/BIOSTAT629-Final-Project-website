@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cancer Driver Gene Mutations &amp; Subtype-Specific Survival in Breast Cancer</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <nav>
+    <a class="nav-brand" href="#">Driver Genes &amp; Subtype Survival</a>
+    <ul class="nav-links">
+      <li><a href="#about">About</a></li>
+      <li><a href="#data">Data</a></li>
+      <li><a href="#methods">Methods</a></li>
+      <li><a href="#results">Results</a></li>
+      <li><a href="#validation">Validation</a></li>
+    </ul>
+  </nav>
+
+
+  <div class="hero">
+
+    <span class="tag">MSK-CHORD · 2024 | COSMIC v103 | BIOS 629 Final Project</span>
+
+    <h1>Cancer Driver Gene Mutations and Subtype-Specific Effects on Overall Survival in Breast Cancer</h1>
+
+    <p class="subtitle">
+      We tested whether somatic mutations in eight evidence-supported breast cancer
+      driver genes have <strong>subtype-specific</strong> effects on overall survival
+      across the four IHC-defined clinical subtypes
+      (<strong>LumA, LumB, HER2E, TNBC</strong>) using the
+      MSK-CHORD 2024 cohort (<em>n</em>&nbsp;=&nbsp;4,280).
+    </p>
+
+    <div class="hero-actions">
+      <a href="https://github.com/Ricardo-z123/BIOSTAT629-Final-Project" class="btn-outline" target="_blank">Code (GitHub)</a>
+      <a href="https://www.cbioportal.org/study/summary?id=msk_chord_2024" class="btn-outline" target="_blank">Data (cBioPortal)</a>
+      <a href="https://cancer.sanger.ac.uk/cosmic" class="btn-outline" target="_blank">COSMIC CGC</a>
+    </div>
+
+  </div>
+
+
+  <main>
+
+    <!-- ═══════════ ABOUT ═══════════ -->
+    <section id="about">
+      <div class="container">
+        <h2>About</h2>
+        <p>
+          Breast cancer is clinically stratified by hormone receptor (HR) and HER2
+          status into four IHC-defined subtypes with distinct biology, treatment,
+          and prognosis: <strong>Luminal A</strong> (HR+/HER2−),
+          <strong>Luminal B</strong> (HR+/HER2+),
+          <strong>HER2-enriched</strong> (HR−/HER2+), and
+          <strong>Triple-negative</strong> (HR−/HER2−).
+        </p>
+        <p>
+          Somatic mutations in driver genes such as <em>TP53</em>, <em>PIK3CA</em>,
+          and <em>CDH1</em> are well-established prognostic markers in breast cancer.
+          However, these associations are most often estimated in <em>pooled</em>
+          cohorts, which can obscure clinically meaningful subtype-specific
+          heterogeneity. This project re-frames the analysis as a
+          <strong>subtype-stratified</strong> Cox proportional hazards study,
+          paired with multiple-testing correction and several validations
+          (PH diagnostics, RMST, TMB-adjusted sensitivity).
+        </p>
+      </div>
+    </section>
+
+
+    <!-- ═══════════ DATA & GENE PANEL ═══════════ -->
+    <section id="data">
+      <div class="container">
+        <h2>Data &amp; Gene Panel</h2>
+
+        <h3>Sources</h3>
+        <ul>
+          <li>
+            <strong>MSK-CHORD 2024</strong> (cBioPortal) — clinical and genomic
+            mutation data from tumor samples profiled by MSK-IMPACT with matched
+            normals. Streamed at runtime from the cBioPortal datahub mirror.
+          </li>
+          <li>
+            <strong>COSMIC Cancer Gene Census v103</strong> — expert-curated list
+            of evidence-supported somatic-mutation cancer driver genes.
+          </li>
+        </ul>
+
+        <h3>Gene panel construction</h3>
+        <p>
+          The 8-gene panel was defined as the intersection of two evidence sources:
+          (1) COSMIC genes whose <code>TUMOUR_TYPES_SOMATIC</code> field included
+          "breast" with Tier-1 evidence, and (2) genes with patient-level mutation
+          rate ≥ 5% in the MSK-CHORD breast cancer cohort. Crucially, no
+          OS-based selection was used at this step, to avoid biasing the
+          subtype analysis toward genes with consistent pooled effects.
+        </p>
+        <p>
+          <strong>Final 8-gene panel:</strong>
+          <em>TP53</em> (39.8%), <em>PIK3CA</em> (35.5%), <em>GATA3</em> (14.8%),
+          <em>CDH1</em> (13.0%), <em>MAP3K1</em> (7.5%), <em>ESR1</em> (6.0%),
+          <em>ARID1A</em> (5.8%), <em>TBX3</em> (5.1%).
+        </p>
+
+        <h3>Analytic cohort</h3>
+        <p>
+          After excluding patients with missing OS, age, stage, or subtype, the
+          analytic cohort contained <strong>4,280 patients</strong>
+          (1,519 deaths, 35.5%; median OS ≈ 29.6 months). The subtype distribution
+          was strongly imbalanced toward Luminal A disease, mirroring real-world
+          BC epidemiology: LumA 65.5%, LumB 11.7%, HER2E 4.4%, TNBC 18.4%.
+        </p>
+      </div>
+    </section>
+
+
+    <!-- ═══════════ METHODS ═══════════ -->
+    <section id="methods">
+      <div class="container">
+        <h2>Methods</h2>
+        <p>
+          All survival models were fit in R using the <code>survival</code>,
+          <code>survminer</code>, and <code>survRM2</code> packages.
+        </p>
+        <ul>
+          <li>
+            <strong>Kaplan–Meier curves</strong> with log-rank tests — visual
+            mutated-vs-wildtype comparison <em>within each subtype</em>, separately
+            per gene.
+          </li>
+          <li>
+            <strong>Univariate (crude) Cox models</strong> — one model per
+            (gene × subtype) combination, producing 32 crude HRs.
+          </li>
+          <li>
+            <strong>Subtype-stratified multivariable Cox models</strong>
+            (<em>main analysis</em>) — one model per subtype, including all 8
+            genes simultaneously and adjusting for age + tumor stage (I–IV).
+          </li>
+          <li>
+            <strong>Multiple-testing correction</strong> — Benjamini–Hochberg
+            (FDR) applied to the 32 simultaneous gene × subtype tests.
+          </li>
+          <li>
+            <strong>Proportional hazards diagnostics</strong> — Schoenfeld
+            residual tests for each BH-significant hit.
+          </li>
+          <li>
+            <strong>Restricted Mean Survival Time (RMST)</strong> at τ = 60 months
+            — alternative effect measure that does not rely on PH.
+          </li>
+          <li>
+            <strong>Sensitivity analysis</strong> — re-fit each subtype model
+            adjusting for log(TMB+1) to check robustness against overall
+            mutation burden.
+          </li>
+        </ul>
+      </div>
+    </section>
+
+
+    <!-- ═══════════ RESULTS ═══════════ -->
+    <section id="results">
+      <div class="container">
+        <h2>Results</h2>
+
+        <p>
+          Across the 32 gene × subtype tests, four combinations remained
+          significant after Benjamini–Hochberg correction at <em>q</em> &lt; 0.05,
+          all indicating <strong>increased mortality</strong> in mutation carriers:
+        </p>
+
+        <table class="hits-table">
+          <thead>
+            <tr>
+              <th>Gene</th>
+              <th>Subtype</th>
+              <th>HR (95% CI)</th>
+              <th>q<sub>BH</sub></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td class="gene">ESR1</td> <td>LumA</td> <td>2.92 (2.42–3.52)</td> <td>&lt;0.001</td></tr>
+            <tr><td class="gene">TP53</td> <td>LumA</td> <td>2.06 (1.79–2.37)</td> <td>&lt;0.001</td></tr>
+            <tr><td class="gene">CDH1</td> <td>LumB</td> <td>2.76 (1.65–4.63)</td> <td>0.001</td></tr>
+            <tr><td class="gene">TP53</td> <td>TNBC</td> <td>1.58 (1.19–2.09)</td> <td>0.011</td></tr>
+          </tbody>
+        </table>
+
+        <div class="fig-grid">
+
+          <figure>
+            <p class="fig-finding">
+              For <em>TP53</em>, mutated vs wild-type curves separated early and
+              persistently in LumA, with a more modest later separation in TNBC.
+            </p>
+            <img src="figures/KM_TP53_bySubtype.png"
+                 alt="Kaplan–Meier survival curves comparing TP53 mutated vs wild-type within each subtype">
+            <figcaption>
+              <strong>Figure 1.</strong> Kaplan–Meier overall survival curves
+              for <em>TP53</em> mutated vs wild-type within each clinical subtype
+              (LumA, LumB, HER2E, TNBC). Shaded regions are 95% pointwise
+              confidence intervals; <em>p</em>-values are from the log-rank test.
+            </figcaption>
+          </figure>
+
+          <figure>
+            <p class="fig-finding">
+              The crude HR heatmap already hints at substantial
+              cross-subtype heterogeneity, with strong signals concentrated in
+              LumA and LumB.
+            </p>
+            <img src="figures/HR_heatmap_crude.png"
+                 alt="Crude HR heatmap from univariate Cox models, gene by subtype">
+            <figcaption>
+              <strong>Figure 2.</strong> Crude HR heatmap from univariate Cox
+              models, one model per gene × subtype cell. Color = log(HR);
+              red = increased mortality, blue = protective; * = <em>p</em> &lt; 0.05;
+              "N/E" = not estimable.
+            </figcaption>
+          </figure>
+
+          <figure>
+            <p class="fig-finding">
+              After adjustment, <em>ESR1</em>/<em>TP53</em> dominate LumA,
+              <em>CDH1</em> dominates LumB, and <em>TP53</em> remains adverse in TNBC.
+            </p>
+            <img src="figures/HR_heatmap_adjusted.png"
+                 alt="Adjusted HR heatmap from subtype-stratified multivariable Cox models">
+            <figcaption>
+              <strong>Figure 3.</strong> Adjusted HR heatmap from
+              subtype-stratified multivariable Cox models (8 genes + age + stage,
+              fit separately within each subtype).
+              * indicates <em>p</em> &lt; 0.05.
+            </figcaption>
+          </figure>
+
+          <figure>
+            <p class="fig-finding">
+              The forest plot makes the four BH-significant hits
+              (red points) directly visible per subtype.
+            </p>
+            <img src="figures/Forest_bySubtype.png"
+                 alt="Forest plot of adjusted HRs by subtype">
+            <figcaption>
+              <strong>Figure 4.</strong> Forest plot of adjusted HRs from the
+              subtype-stratified multivariable Cox models. Red = <em>p</em> &lt; 0.05.
+              Not-estimable combinations (e.g., <em>GATA3</em> × HER2E) are excluded.
+            </figcaption>
+          </figure>
+
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ═══════════ VALIDATION ═══════════ -->
+    <section id="validation">
+      <div class="container">
+        <h2>Validation</h2>
+
+        <p>
+          The four BH-significant hits were further evaluated for robustness:
+        </p>
+
+        <ul>
+          <li>
+            <strong>Proportional-hazards diagnostics:</strong>
+            <em>ESR1</em>×LumA and <em>CDH1</em>×LumB satisfied the PH assumption.
+            Both <em>TP53</em> hits (LumA and TNBC) showed mild PH violations,
+            consistent with KM curves where the <em>TP53</em> effect is stronger
+            early in follow-up.
+          </li>
+          <li>
+            <strong>RMST (τ = 60 months):</strong> all four hits showed
+            negative ΔRMST (mutation carriers lose life-months over 5 years),
+            confirming the adverse signals even when PH is relaxed.
+          </li>
+          <li>
+            <strong>TMB-adjusted sensitivity:</strong> after additionally
+            adjusting for log(TMB+1), all four HRs were attenuated but
+            remained well above 1, indicating that the gene-specific signals
+            are not reducible to overall mutation burden.
+          </li>
+        </ul>
+
+        <div class="fig-wide">
+          <figure>
+            <p class="fig-finding">
+              All four hits show negative ΔRMST — mutation carriers lose
+              life-months over the 5-year horizon.
+            </p>
+            <img src="figures/RMST_forest.png"
+                 alt="RMST differences for the four BH-significant hits">
+            <figcaption>
+              <strong>Figure 5.</strong> Restricted mean survival time differences
+              (mutated minus wild-type, τ = 60 months) for the four
+              BH-significant gene × subtype hits. Negative values =
+              fewer life-months for mutation carriers.
+            </figcaption>
+          </figure>
+        </div>
+
+        <div class="fig-wide">
+          <figure>
+            <p class="fig-finding">
+              TMB adjustment attenuated all four HRs but did not eliminate them,
+              supporting a gene-specific (rather than burden-driven) interpretation.
+            </p>
+            <img src="figures/Sens_tmb_dumbbell_CI.png"
+                 alt="Main vs TMB-adjusted HRs for the four BH-significant hits">
+            <figcaption>
+              <strong>Figure 6.</strong> Main analysis vs TMB-adjusted analysis
+              for the four BH-significant hits. Error bars are 95% CIs on the
+              log scale.
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ═══════════ TAKEAWAYS ═══════════ -->
+    <section id="takeaways">
+      <div class="container">
+        <h2>Takeaways</h2>
+        <ul>
+          <li>
+            The prognostic effect of cancer driver-gene mutations on OS in
+            breast cancer is <strong>strongly subtype-specific</strong> —
+            pooled analyses can mask clinically meaningful heterogeneity.
+          </li>
+          <li>
+            <em>ESR1</em> and <em>TP53</em> are the dominant adverse drivers in
+            <strong>LumA</strong>; <em>CDH1</em> stands out in <strong>LumB</strong>;
+            <em>TP53</em> remains adverse in <strong>TNBC</strong>.
+          </li>
+          <li>
+            Findings are robust to multiple-testing correction (BH),
+            PH diagnostics, RMST validation, and TMB adjustment.
+          </li>
+          <li>
+            HER2E findings should be interpreted cautiously — it is the smallest
+            subtype (<em>n</em> = 188) and underpowered.
+          </li>
+        </ul>
+      </div>
+    </section>
+
+
+    <!-- ═══════════ TEAM ═══════════ -->
+    <section id="team">
+      <div class="container">
+        <h2>Team</h2>
+        <ul>
+          <li>Yiqiao Zhu — School of Public Health, University of Michigan</li>
+        </ul>
+      </div>
+    </section>
+
+  </main>
+
+
+  <footer>
+    <p>
+      MSK-CHORD 2024 patient-level data are publicly available through
+      <a href="https://www.cbioportal.org/study/summary?id=msk_chord_2024">cBioPortal</a>.
+      COSMIC Cancer Gene Census v103 is available from
+      <a href="https://cancer.sanger.ac.uk/cosmic">cancer.sanger.ac.uk</a>.
+    </p>
+    <p>
+      Code and reproducibility instructions:
+      <a href="https://github.com/Ricardo-z123/BIOSTAT629-Final-Project">github.com/Ricardo-z123/BIOSTAT629-Final-Project</a>
+    </p>
+    <p>
+      Questions? <a href="mailto:sgyzhu@umich.edu">sgyzhu@umich.edu</a>
+    </p>
+  </footer>
+
+</body>
+</html>
